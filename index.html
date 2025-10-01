@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cycle Sync Quiz - Find Your Menstrual Phase</title>
+    <style>
+        :root {
+            --butter-yellow: #FFF7D6;
+            --pastel-pink: #FFE4EC;
+            --cherry-red: #C2183B;
+            --vibrant-red: #E53935;
+            --text-color: #333333;
+        }
+        body {
+            background: var(--butter-yellow);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--pastel-pink);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            box-sizing: border-box;
+            transition: all 0.5s ease-in-out;
+        }
+        h1 {
+            color: var(--cherry-red);
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+        .progress-bar {
+            width: 100%;
+            background: rgba(194, 24, 59, 0.1);
+            border-radius: 10px;
+            margin-bottom: 25px;
+            height: 12px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            background: var(--vibrant-red);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+        .question-card {
+            min-height: 280px;
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--cherry-red);
+            margin-bottom: 20px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .options input[type="radio"] {
+            display: none;
+        }
+        .options label {
+            display: block;
+            background: var(--pastel-pink);
+            color: var(--cherry-red);
+            border: 2px solid var(--pastel-pink);
+            border-radius: 10px;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        .options label:hover {
+            background: #FFD6E0;
+        }
+        .options input[type="radio"]:checked + label {
+            background: var(--cherry-red);
+            color: var(--butter-yellow);
+            border-color: var(--vibrant-red);
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(194, 24, 59, 0.3);
+            transform: translateY(-1px);
+        }
+        #navigation-controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 25px;
+        }
+        #nextBtn {
+            background: var(--vibrant-red);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            opacity: 0.8;
+            pointer-events: none;
+        }
+        #nextBtn.active {
+             opacity: 1;
+             pointer-events: all;
+        }
+        #nextBtn:hover {
+            background: #b32a48;
+        }
+        #result {
+            background: var(--butter-yellow);
+            color: var(--cherry-red);
+            border-radius: 16px;
+            padding: 25px;
+            margin-top: 20px;
+            text-align: left;
+            box-shadow: inset 0 0 10px rgba(194, 24, 59, 0.1);
+        }
+        .result h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            color: var(--vibrant-red);
+            margin-bottom: 10px;
+        }
+        .result-tagline {
+            text-align: center;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            color: var(--cherry-red);
+        }
+        .suggestions-group {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border-left: 5px solid var(--vibrant-red);
+        }
+        .suggestions-group h3 {
+            color: var(--cherry-red);
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+        }
+        .suggestions-group p {
+            margin: 0;
+            line-height: 1.6;
+            color: var(--text-color);
+        }
+        .suggestions-group h3 svg {
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌸 Cycle Sync Quiz <span style="font-size:0.5em; color:var(--vibrant-red);">| 10 Questions</span></h1>
+        <div class="progress-bar"><div class="progress" id="progress"></div></div>
+        <div id="quiz-content">
+            <!-- Questions will be injected here -->
+        </div>
+        <div id="navigation-controls">
+            <button id="nextBtn" class="active">Next</button>
+        </div>
+        <div id="result" style="display:none;"></div>
+    </div>
+    <script>
+        // --- Core Quiz Data (10 Questions, 4 options each) ---
+        // Option values are the phase acronyms (M, F, O, L) used for scoring.
+        const quizData = [
+            {
+                q: "1. How would you describe your current overall energy and physical drive?",
+                options: [
+                    { text: "😴 Needs profound rest; gentle movement is challenging.", value: "M" },
+                    { text: "💪 Energy is steadily increasing; ready to handle medium effort.", value: "F" },
+                    { text: "⚡ High and boundless; feel like I could conquer anything.", value: "O" },
+                    { text: "📉 Decreasing, inconsistent, and often dips in the afternoon.", value: "L" }
+                ]
+            },
+            {
+                q: "2. What is your preferred style of socializing and communicating right now?",
+                options: [
+                    { text: "🧘 I prefer solo time and deep introspection; minimal conversation.", value: "M" },
+                    { text: "👩‍💻 I enjoy collaborative brainstorming and meeting new contacts.", value: "F" },
+                    { text: "💃 I feel confident leading group discussions and networking events.", value: "O" },
+                    { text: "🏠 I prefer familiar faces and small, cozy gatherings.", value: "L" }
+                ]
+            },
+            {
+                q: "3. How clear is your mental focus and analytical ability?",
+                options: [
+                    { text: "😵‍💫 Scattered, slow, and foggy. Decision-making is difficult.", value: "M" },
+                    { text: "✅ Sharp, organized, great for planning details and learning new skills.", value: "F" },
+                    { text: "🗣️ Fluent and persuasive; excellent for verbal communication and pitching.", value: "O" },
+                    { text: "📝 Detail-oriented but easily fatigued or distracted by minor issues.", value: "L" }
+                ]
+            },
+            {
+                q: "4. Which physical sensation is most present for you?",
+                options: [
+                    { text: "🩸 Cramping, heavy flow, or a generalized feeling of slowness/heaviness.", value: "M" },
+                    { text: "👟 Lightness, renewed strength, and consistent fitness performance.", value: "F" },
+                    { text: "✨ Peak strength, feeling of radiance, and potentially increased libido.", value: "O" },
+                    { text: "☁️ Breast tenderness, bloating, and fluid retention (PMS symptoms).", value: "L" }
+                ]
+            },
+            {
+                q: "5. How easily are you emotionally triggered or stressed?",
+                options: [
+                    { text: "😌 Feeling calm, reflective, and non-reactive if resting properly.", value: "M" },
+                    { text: "😀 Optimistic, emotionally stable, and resilient to minor setbacks.", value: "F" },
+                    { text: "👑 Extremely confident, charismatic, and emotionally bold.", value: "O" },
+                    { text: "🤯 Prone to mood swings, irritation, or emotional oversensitivity.", value: "L" }
+                ]
+            },
+            {
+                q: "6. What types of foods and nutrients are you craving most?",
+                options: [
+                    { text: "🥣 Warm, comforting, and mineral-rich foods (iron, healthy fats).", value: "M" },
+                    { text: "🥗 Fresh, light, and nutrient-dense foods (lean protein, veggies).", value: "F" },
+                    { text: "🍉 Hydrating, high-fiber raw foods (salads, fresh fruit).", value: "O" },
+                    { text: "🍫 Salty, crunchy snacks, and simple carbohydrates/sweets.", value: "L" }
+                ]
+            },
+            {
+                q: "7. What kind of work or tasks do you feel best suited for today?",
+                options: [
+                    { text: "📚 Non-negotiable self-care; passive tasks like editing or research.", value: "M" },
+                    { text: "💡 Research, initiating projects, and generating new ideas.", value: "F" },
+                    { text: "🤝 High-impact meetings, collaborations, and execution.", value: "O" },
+                    { text: "🧹 Finishing outstanding tasks, routine administration, and decluttering.", value: "L" }
+                ]
+            },
+            {
+                q: "8. How do you feel about your body and overall appearance?",
+                options: [
+                    { text: "☕ Accepting of my slower state; focusing on internal comfort.", value: "M" },
+                    { text: "✨ Good, my skin is clearing up and I feel motivated to workout.", value: "F" },
+                    { text: "😍 Highly attractive and confident; I want to wear my best clothes.", value: "O" },
+                    { text: "😟 Slightly less confident; feeling puffier or noticing skin changes.", value: "L" }
+                ]
+            },
+            {
+                q: "9. What is your strongest internal desire right now?",
+                options: [
+                    { text: "🛑 To pause, reflect on the last cycle, and gather insights.", value: "M" },
+                    { text: "🗺️ To map out new goals and actively plan the next 30 days.", value: "F" },
+                    { text: "🏆 To seek external validation, connection, and social opportunity.", value: "O" },
+                    { text: "🧘‍♀️ To retreat, organize my life, and tie up loose ends.", value: "L" }
+                ]
+            },
+            {
+                q: "10. Where do you feel your intuition and judgment are strongest?",
+                options: [
+                    { text: "🕯️ Deeply introspective, receiving internal messages, but not action-oriented.", value: "M" },
+                    { text: "🧠 Analytical and clear-headed; making logic-based decisions.", value: "F" },
+                    { text: "⚖️ Outwardly persuasive; easily finding compromise and common ground.", value: "O" },
+                    { text: "🚫 Inner critic is loud; may overthink or feel overly sensitive to feedback.", value: "L" }
+                ]
+            }
+        ];
+        // --- Phase Details ---
+        const phaseDetails = {
+            M: {
+                title: "🌙 Menstruation (The Reflective Phase)",
+                tagline: "This is your winter. Embrace rest and replenishment, your internal energy is lowest.",
+                food: "Iron-rich foods (spinach, lentils), warm soups, herbal teas. Focus on hydration and easy-to-digest, grounding meals.",
+                activity: "Gentle movement: Restorative/Yin Yoga, light stretching, or simple walking. Prioritize profound rest.",
+                other: "Schedule downtime, journal for clarity, and use heat packs for comfort. Say 'no' to non-essential obligations."
+            },
+            F: {
+                title: "🌱 Follicular Phase (The Planning Phase)",
+                tagline: "This is your spring. Energy is steadily rising; it's time to learn and initiate new projects!",
+                food: "Fresh veggies, lean proteins, whole grains, and fermented foods (yogurt, kimchi). Eat light and vibrant meals.",
+                activity: "Increasing intensity: Try new fitness classes, cardio, weight training (medium weight), and building consistency.",
+                other: "Set new goals, start new projects, and attend workshops. Your brain is sharp for analysis and problem-solving."
+            },
+            O: {
+                title: "✨ Ovulation Phase (The Communicative Phase)",
+                tagline: "This is your summer. You are peaking in energy, confidence, and social charisma.",
+                food: "High-fiber foods (raw veggies, berries) to aid estrogen metabolism. Light, nutrient-dense meals. Hydration is key.",
+                activity: "Peak performance: HIIT, running sprints, group sports, and high-intensity workouts. Leverage your stamina!",
+                other: "This is the best time for public speaking, networking, pitching ideas, and hosting social gatherings."
+            },
+            L: {
+                title: "🌺 Luteal Phase (The Nurturing Phase)",
+                tagline: "This is your autumn. Energy shifts inward; focus on completion and supporting your nervous system.",
+                food: "Magnesium-rich foods (dark chocolate, nuts), complex carbs (root veggies). Minimize caffeine and focus on routine, blood-sugar stabilizing meals.",
+                activity: "Winding down: Lower-intensity strength training, Pilates, and steady cardio. Avoid exhausting, stressful workouts.",
+                other: "Finalize projects, organize your space, and practice mindfulness. Prioritize sleep and gentle stress management to curb PMS."
+            }
+        };
+        // --- Quiz Logic ---
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+        const quizContent = document.getElementById('quiz-content');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        const resultDiv = document.getElementById('result');
+        const totalQuestions = quizData.length;
+        function renderQuestion() {
+            const q = quizData[currentQuestionIndex];
+            const currentAnswer = userAnswers[currentQuestionIndex];
+            nextBtn.textContent = (currentQuestionIndex === totalQuestions - 1) ? "Get My Phase 🚀" : "Next";
+            nextBtn.classList.toggle('active', currentAnswer !== null);
+            quizContent.innerHTML = `
+                <div class="question-card">
+                    <p class="question-text">${q.q}</p>
+                    <div class="options">
+                        ${q.options.map((option, index) => `
+                            <input 
+                                type='radio' 
+                                id='q${currentQuestionIndex}-opt${index}' 
+                                name='answer' 
+                                value='${option.value}'
+                                ${currentAnswer === option.value ? 'checked' : ''}
+                            >
+                            <label for='q${currentQuestionIndex}-opt${index}'>${option.text}</label>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            document.querySelectorAll('input[name="answer"]').forEach(input => {
+                input.addEventListener('change', function() {
+                    selectOption(this.value);
+                });
+            });
+            updateProgress();
+        }
+        function selectOption(phaseValue) {
+            userAnswers[currentQuestionIndex] = phaseValue;
+            nextBtn.classList.add('active');
+        }
+        function updateProgress() {
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            const percent = ((answeredCount / totalQuestions) * 100).toFixed(0);
+            progress.style.width = percent + '%';
+        }
+        function nextQuestion() {
+            if (userAnswers[currentQuestionIndex] === null) {
+                return;
+            }
+            if (currentQuestionIndex < totalQuestions - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+        function showResult() {
+            quizContent.style.display = 'none';
+            document.getElementById('navigation-controls').style.display = 'none';
+            const phaseTally = { M: 0, F: 0, O: 0, L: 0 };
+            userAnswers.forEach(phase => {
+                if (phase) {
+                    phaseTally[phase] = (phaseTally[phase] || 0) + 1;
+                }
+            });
+            let dominantPhase = null;
+            let maxScore = -1;
+            const phasesInOrder = ['M', 'F', 'O', 'L'];
+            for (const phase of phasesInOrder) {
+                if (phaseTally[phase] > maxScore) {
+                    maxScore = phaseTally[phase];
+                    dominantPhase = phase;
+                }
+            }
+            if (!dominantPhase) dominantPhase = 'F';
+            const details = phaseDetails[dominantPhase];
+            resultDiv.innerHTML = `
+                <h2>${details.title}</h2>
+                <p class="result-tagline">${details.tagline}</p>
+                <div class="suggestions-group">
+                    <h3>🍎 Food Suggestions</h3>
+                    <p>${details.food}</p>
+                </div>
+                <div class="suggestions-group">
+                    <h3>🧘‍♀️ Activity Suggestions</h3>
+                    <p>${details.activity}</p>
+                </div>
+                <div class="suggestions-group">
+                    <h3>💝 Essential Tips</h3>
+                    <p>${details.other}</p>
+                </div>
+                <button onclick="window.location.reload()" style="margin-top: 35px; background: var(--cherry-red);">Retake Quiz</button>
+            `;
+            resultDiv.style.display = 'block';
+        }
+        nextBtn.onclick = nextQuestion;
+        window.onload = renderQuestion;
+    </script>
+</body>
+</html>
